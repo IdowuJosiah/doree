@@ -26,9 +26,9 @@ export default async function AdminHome() {
           <Link href="/admin/orders?status=paid" className="text-link text-sm">View paid orders</Link>
         </li>
         <li className="border border-line p-6">
-          <p className="label">Awaiting payment</p>
+          <p className="label">In cart</p>
           <p className="font-display text-4xl">{pending}</p>
-          <Link href="/admin/orders?status=pending" className="text-link text-sm">View pending orders</Link>
+          <Link href="/admin/orders?status=pending" className="text-link text-sm">View in-cart orders</Link>
         </li>
         <li className="border border-line p-6">
           <p className="label">Low or out of stock</p>

@@ -9,7 +9,7 @@ import { uspsTrackingUrl } from "@/lib/tracking";
 
 export const metadata: Metadata = { title: "Order" };
 
-const labels: Record<string, string> = { pending: "Pending", paid: "Paid", fulfilled: "Fulfilled", cancelled: "Cancelled" };
+const labels: Record<string, string> = { pending: "In cart", paid: "Paid", fulfilled: "Fulfilled", cancelled: "Cancelled" };
 
 export default async function OrderPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string; emailed?: string; restocked?: string }> }) {
   const params = await props.params;

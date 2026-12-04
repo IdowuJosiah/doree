@@ -7,7 +7,7 @@ import { LiveSearchForm } from "../_components/LiveSearchForm";
 export const metadata: Metadata = { title: "Orders" };
 
 const statuses = ["pending", "paid", "fulfilled", "cancelled"];
-const labels: Record<string, string> = { pending: "Pending", paid: "Paid", fulfilled: "Fulfilled", cancelled: "Cancelled" };
+const labels: Record<string, string> = { pending: "In cart", paid: "Paid", fulfilled: "Fulfilled", cancelled: "Cancelled" };
 
 export default async function OrdersPage(props: { searchParams: Promise<{ q?: string; status?: string }> }) {
   const searchParams = await props.searchParams;
