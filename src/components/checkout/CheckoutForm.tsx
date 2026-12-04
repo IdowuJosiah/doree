@@ -129,9 +129,10 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
   }
 
   // Step 2: Square charges the total stored on the order.
-  async function pay() {
-    if (!order || !tokenize) return;
-    const sourceId = await tokenize();
+  // Card: tokenized here. Apple Pay / Google Pay: the wallet gives the token.
+  async function pay(walletToken?: string) {
+    if (!order || (!walletToken && !tokenize)) return;
+    const sourceId = walletToken ?? (await tokenize!());
     const res = await fetch("/api/checkout/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.orderId, sourceId }) });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error ?? "Payment failed. Please try again.");
@@ -287,8 +288,16 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
             </div>
             {paymentsConfigured ? (
               <>
-                <SquareCard appId={square.appId} locationId={square.locationId} sandbox={square.sandbox} onReady={onCardReady} />
-                <button type="button" disabled={!tokenize || busy} onClick={() => void run(pay)} className="btn-primary w-full">
+                <SquareCard
+                  appId={square.appId}
+                  locationId={square.locationId}
+                  sandbox={square.sandbox}
+                  amountCents={order.total}
+                  label="Dorée"
+                  onReady={onCardReady}
+                  onWalletToken={(token) => void run(() => pay(token))}
+                />
+                <button type="button" disabled={!tokenize || busy} onClick={() => void run(() => pay())} className="btn-primary w-full">
                   {busy ? "Processing…" : `Pay ${formatPrice(order.total)}`}
                 </button>
                 <p className="text-xs opacity-70">Payments are processed securely by Square.</p>
