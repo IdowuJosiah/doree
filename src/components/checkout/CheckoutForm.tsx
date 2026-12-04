@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ShippingSettings } from "@/lib/data/site";
 import { formatPrice } from "@/lib/format";
 import { qualifiesForFreeShipping, shippingFeeFor } from "@/lib/pricing";
 import { US_STATES } from "@/lib/us-states";
 import { useCart } from "../store/Cart";
+import { load, save } from "../store/storage";
 import { SquareCard } from "./SquareCard";
 
 type Order = { orderId: string; number: number; subtotal: number; discount: number; discountCode: string | null; shippingFee: number; total: number };
@@ -22,11 +23,28 @@ function Step({ n }: { n: number }) {
   );
 }
 
-function Input({ label, name, type = "text", autoComplete, required = true }: { label: string; name: string; type?: string; autoComplete?: string; required?: boolean }) {
+/** Contact and delivery details remembered for next time (never card details). */
+type SavedDetails = {
+  email: string;
+  name: string;
+  fulfillment: "ship" | "pickup";
+  address: { line1?: string; line2?: string; city?: string; state?: string; postalCode?: string };
+};
+const DETAILS_KEY = "doree-checkout-details";
+
+function forget() {
+  try {
+    window.localStorage.removeItem(DETAILS_KEY);
+  } catch {
+    // Storage unavailable: nothing was saved.
+  }
+}
+
+function Input({ label, name, type = "text", autoComplete, required = true, defaultValue }: { label: string; name: string; type?: string; autoComplete?: string; required?: boolean; defaultValue?: string }) {
   return (
     <div>
       <label htmlFor={name} className="label mb-1 block">{label}{!required && <span className="ml-1 normal-case tracking-normal opacity-60">(optional)</span>}</label>
-      <input id={name} name={name} type={type} autoComplete={autoComplete} required={required} className="field" />
+      <input id={name} name={name} type={type} autoComplete={autoComplete} required={required} defaultValue={defaultValue} className="field" />
     </div>
   );
 }
@@ -42,6 +60,34 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
   const [busy, setBusy] = useState(false);
   const [tokenize, setTokenize] = useState<(() => Promise<string>) | null>(null);
   const onCardReady = useCallback((fn: () => Promise<string>) => setTokenize(() => fn), []);
+  // Details from this device or, for a signed-in customer, their last order.
+  const [details, setDetails] = useState<SavedDetails | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [remember, setRemember] = useState(true);
+  const typed = useRef(false);
+  const submitted = useRef<SavedDetails | null>(null);
+
+  useEffect(() => {
+    const apply = (d: SavedDetails) => {
+      if (typed.current) return; // never overwrite what the customer is typing
+      setDetails(d);
+      setMethod(d.fulfillment === "pickup" && shipping.pickupEnabled ? "pickup" : "ship");
+      setState(d.address.state ?? "");
+      setFormKey((k) => k + 1);
+    };
+    const local = load<SavedDetails | null>(DETAILS_KEY, null);
+    if (local?.email) return apply(local);
+    let cancelled = false;
+    fetch("/api/checkout/details", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!cancelled && j?.details) apply(j.details as SavedDetails);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [shipping.pickupEnabled]);
 
   if (!ready) return <div className="h-96 animate-pulse bg-cream-deep" aria-hidden="true" />;
   if (items.length === 0 && !order) {
@@ -78,6 +124,7 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
     const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error ?? "Something went wrong. Please try again.");
+    submitted.current = { email: String(body.email ?? ""), name: String(body.name ?? ""), fulfillment: method, address: body.address as SavedDetails["address"] };
     setOrder(json);
   }
 
@@ -88,6 +135,9 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
     const res = await fetch("/api/checkout/pay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.orderId, sourceId }) });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error ?? "Payment failed. Please try again.");
+    // Checked out: remember the details for next time, or forget them.
+    if (remember && submitted.current) save(DETAILS_KEY, submitted.current);
+    else forget();
     clear();
     router.push(`/order-confirmation?order=${order.orderId}`);
   }
@@ -136,7 +186,30 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
       </aside>
 
       <div>
+        {details && !order && (
+          <p className="mb-6 text-sm">
+            Welcome back. We filled in your details from last time.{" "}
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                forget();
+                setDetails(null);
+                setRemember(false);
+                setMethod("ship");
+                setState("");
+                setFormKey((k) => k + 1);
+              }}
+            >
+              Not you? Clear them
+            </button>
+          </p>
+        )}
         <form
+          key={formKey}
+          onInput={() => {
+            typed.current = true;
+          }}
           onSubmit={(e) => {
             e.preventDefault();
             void run(() => createOrder(e.currentTarget));
@@ -145,7 +218,7 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
           <fieldset disabled={Boolean(order) || busy} className="space-y-8">
             <div className="space-y-4">
               <legend className="flex items-center font-display text-2xl text-gold-heading"><Step n={1} />Contact</legend>
-              <Input label="Email" name="email" type="email" autoComplete="email" />
+              <Input label="Email" name="email" type="email" autoComplete="email" defaultValue={details?.email} />
             </div>
             <div className="space-y-4">
               <h2 className="flex items-center font-display text-2xl"><Step n={2} />{shipping.pickupEnabled ? "Delivery" : "Shipping address"}</h2>
@@ -170,18 +243,18 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
                   </p>
                 </div>
               )}
-              <Input label="Full name" name="name" autoComplete="name" />
+              <Input label="Full name" name="name" autoComplete="name" defaultValue={details?.name} />
               {pickup ? (
                 <div className="max-w-xs">
-                  <Input label="Your ZIP code" name="postalCode" autoComplete="postal-code" />
+                  <Input label="Your ZIP code" name="postalCode" autoComplete="postal-code" defaultValue={details?.address.postalCode} />
                   <p className="mt-1 text-xs opacity-70">Pickup is for ZIP codes {shipping.pickupZips.join(", ")}.</p>
                 </div>
               ) : (
                 <>
-                  <Input label="Address" name="line1" autoComplete="address-line1" />
-                  <Input label="Apartment, suite" name="line2" autoComplete="address-line2" required={false} />
+                  <Input label="Address" name="line1" autoComplete="address-line1" defaultValue={details?.address.line1} />
+                  <Input label="Apartment, suite" name="line2" autoComplete="address-line2" required={false} defaultValue={details?.address.line2} />
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <Input label="City" name="city" autoComplete="address-level2" />
+                    <Input label="City" name="city" autoComplete="address-level2" defaultValue={details?.address.city} />
                     <div>
                       <label htmlFor="state" className="label mb-1 block">State</label>
                       <select id="state" name="state" required autoComplete="address-level1" value={state} onChange={(e) => setState(e.target.value)} className="field">
@@ -189,7 +262,7 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
                         {US_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
                       </select>
                     </div>
-                    <Input label="ZIP code" name="postalCode" autoComplete="postal-code" />
+                    <Input label="ZIP code" name="postalCode" autoComplete="postal-code" defaultValue={details?.address.postalCode} />
                   </div>
                 </>
               )}
@@ -198,6 +271,10 @@ export function CheckoutForm({ shipping, square }: { shipping: ShippingSettings;
               <label htmlFor="discountCode" className="label mb-1 block">Discount code<span className="ml-1 normal-case tracking-normal opacity-60">(optional)</span></label>
               <input id="discountCode" name="discountCode" autoComplete="off" autoCapitalize="characters" spellCheck={false} className="field uppercase" />
             </div>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-[var(--gold-text)]" />
+              Save my details on this device for next time
+            </label>
             {!order && <button type="submit" className="btn-primary w-full sm:w-auto">{busy ? "Checking…" : "Continue to payment"}</button>}
           </fieldset>
         </form>
