@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import type { Product } from "@/lib/data/catalog";
 import { ProductCard } from "./ProductCard";
+import { Reveal } from "./Reveal";
+import { stagger } from "@/lib/stagger";
 
 const PAGE = 12;
 const sorts = {
@@ -36,7 +38,11 @@ export function ProductGrid({ products, filters }: { products: Product[]; filter
       ) : (
         <>
           <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 lg:grid-cols-3 lg:gap-x-6">
-            {sorted.slice(0, shown).map((p) => <ProductCard key={p.id} product={p} />)}
+            {sorted.slice(0, shown).map((p, i) => (
+              <Reveal key={p.id} delay={stagger(i, 3)}>
+                <ProductCard product={p} />
+              </Reveal>
+            ))}
           </div>
           {shown < sorted.length && (
             <div className="mt-16 text-center">

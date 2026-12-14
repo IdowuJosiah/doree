@@ -19,8 +19,8 @@ export default async function CollectionsPage() {
         <p className="mt-12">The first collection is on its way.</p>
       ) : (
         <div className="mt-12 grid gap-x-6 gap-y-14 lg:grid-cols-2">
-          {collections.map((c) => (
-            <Reveal key={c.id}>
+          {collections.map((c, i) => (
+            <Reveal key={c.id} effect={i % 2 ? "right" : "left"}>
               <Link href={`/collections/${c.slug}`} className="zoom block">
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <Cover src={c.bannerUrl ?? undefined} framing={frames[c.id]} alt={`${c.name} collection`} sizes="(min-width: 1024px) 50vw, 100vw" />

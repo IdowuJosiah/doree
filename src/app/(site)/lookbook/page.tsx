@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
+import { stagger } from "@/lib/stagger";
 import { Shaped, type Shape } from "@/components/Shaped";
 import { getSiteContent } from "@/lib/data/site";
 
@@ -25,7 +26,7 @@ export default async function LookbookPage() {
             const tile = <Shaped image={{ src: p.url, alt: p.alt, objectPosition: p.position }} shape={shapes[i % shapes.length]} />;
             return (
               <li key={`${p.url}-${i}`}>
-                <Reveal>
+                <Reveal effect="unveil" delay={stagger(i, 3, 180)}>
                   {p.productSlug ? (
                     <Link href={`/product/${p.productSlug}`} className="zoom block" aria-label={`${p.alt}, view the piece`}>{tile}</Link>
                   ) : (

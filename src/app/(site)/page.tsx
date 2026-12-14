@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Cover } from "@/components/Cover";
 import { Reveal } from "@/components/Reveal";
+import { stagger } from "@/lib/stagger";
 import { Shaped, type Shape } from "@/components/Shaped";
 import { Logo } from "@/components/Logo";
 import { ProductCard } from "@/components/ProductCard";
@@ -54,14 +55,14 @@ export default async function Home() {
         </Reveal>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 lg:gap-6">
           {tiles.map((c, i) => (
-            <Reveal key={c.id}>
+            <Reveal key={c.id} delay={stagger(i, 3)}>
               <Link href={`/shop/${c.slug}`} className="zoom block">
                 <Shaped image={{ src: covers[c.id]?.url, alt: c.name, objectPosition: covers[c.id]?.position }} shape={tileShapes[i]} />
                 <span className="label mt-3 block">{c.name}</span>
               </Link>
             </Reveal>
           ))}
-          <Reveal className="flex items-center justify-center">
+          <Reveal className="flex items-center justify-center" delay={stagger(tiles.length, 3)}>
             <div className="text-center">
               <p className="mb-6 max-w-[16rem] font-statement text-2xl font-normal">Find the piece you will keep.</p>
               <Link href="/shop" className="btn-outline">
@@ -87,8 +88,8 @@ export default async function Home() {
             </div>
           </Reveal>
           <div className="grid grid-cols-2 gap-x-4 gap-y-12 lg:grid-cols-4 lg:gap-x-6">
-            {bestSellers.map((p) => (
-              <Reveal key={p.id}>
+            {bestSellers.map((p, i) => (
+              <Reveal key={p.id} delay={stagger(i, 4)}>
                 <ProductCard product={p} />
               </Reveal>
             ))}
@@ -98,17 +99,19 @@ export default async function Home() {
 
       {/* 5. Feature split */}
       <section className="grid lg:grid-cols-2">
-        <div className="relative min-h-[24rem]">
+        <Reveal effect="unveil" className="relative min-h-[24rem] overflow-hidden">
           <Cover src={feature.image} framing={feature.imageFrame} alt={feature.title} sizes="(min-width: 1024px) 50vw, 100vw" />
-        </div>
-        <div className="flex flex-col items-start justify-center gap-4 bg-gold p-8 text-ink lg:p-24">
-          <Logo color="ink" height={26} />
-          <h2 className="font-display text-4xl uppercase text-ink lg:text-5xl">{feature.title}</h2>
-          <p className="font-script text-[2rem] leading-tight">{feature.script}</p>
-          <p className="max-w-sm">{feature.text}</p>
-          <Link href={feature.buttonHref} className="btn-outline mt-2">
-            {feature.buttonLabel}
-          </Link>
+        </Reveal>
+        <div className="flex flex-col justify-center bg-gold p-8 text-ink lg:p-24">
+          <Reveal effect="right" delay={200} className="flex flex-col items-start gap-4">
+            <Logo color="ink" height={26} />
+            <h2 className="font-display text-4xl uppercase text-ink lg:text-5xl">{feature.title}</h2>
+            <p className="font-script text-[2rem] leading-tight">{feature.script}</p>
+            <p className="max-w-sm">{feature.text}</p>
+            <Link href={feature.buttonHref} className="btn-outline mt-2">
+              {feature.buttonLabel}
+            </Link>
+          </Reveal>
         </div>
       </section>
 
@@ -116,10 +119,10 @@ export default async function Home() {
       <section className="bg-cream-deep">
         {comingSoon.enabled ? (
           <div className="section container-page grid items-center gap-10 lg:grid-cols-2 lg:gap-24">
-            <Reveal className="mx-auto w-full max-w-sm">
+            <Reveal effect="left" className="mx-auto w-full max-w-sm">
               <Shaped image={{ src: comingSoon.image || undefined, alt: comingSoon.title, objectPosition: comingSoon.imageFrame }} shape="arch" sizes="(min-width: 1024px) 24rem, 80vw" className="!bg-line [&_.placeholder]:!bg-line" />
             </Reveal>
-            <Reveal>
+            <Reveal effect="right" delay={200}>
               <h2 className="font-display text-4xl uppercase lg:text-6xl">{comingSoon.title}</h2>
               <p className="script-line mt-3">{comingSoon.script}</p>
               {comingSoon.launch && <p className="label mt-4 text-gold-text">{comingSoon.launch}</p>}

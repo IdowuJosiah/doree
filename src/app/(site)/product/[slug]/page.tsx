@@ -5,6 +5,7 @@ import { AddToBag } from "@/components/product/AddToBag";
 import { Gallery } from "@/components/product/Gallery";
 import { ProductCard } from "@/components/ProductCard";
 import { Reveal } from "@/components/Reveal";
+import { stagger } from "@/lib/stagger";
 import { getProductBySlug, listCollectionsForProduct, listProducts } from "@/lib/data/catalog";
 import { formatPrice } from "@/lib/format";
 import { siteConfig } from "@/lib/config";
@@ -81,7 +82,11 @@ export default async function ProductPage(props: Props) {
         <section className="section container-page border-t border-line">
           <Reveal><h2 className="mb-10 font-display text-3xl lg:text-4xl">You may also like</h2></Reveal>
           <div className="grid grid-cols-2 gap-x-4 gap-y-12 lg:grid-cols-4 lg:gap-x-6">
-            {related.map((p) => <ProductCard key={p.id} product={p} />)}
+            {related.map((p, i) => (
+              <Reveal key={p.id} delay={stagger(i, 4)}>
+                <ProductCard product={p} />
+              </Reveal>
+            ))}
           </div>
         </section>
       )}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Cover } from "@/components/Cover";
 import { Reveal } from "@/components/Reveal";
+import { stagger } from "@/lib/stagger";
 import { Shaped } from "@/components/Shaped";
 import { TextBody } from "@/components/TextBody";
 import { getPage } from "@/lib/data/pages";
@@ -31,7 +32,11 @@ export default async function AboutPage() {
       <section className="container-page grid grid-cols-3 gap-3 lg:gap-6">
         {(["Studio", "Making", "Wearing"] as const).map((alt, i) => {
           const photo = photos[`about:${i + 1}`];
-          return <Shaped key={alt} image={{ src: photo?.url, alt, objectPosition: photo?.position }} shape="arch" />;
+          return (
+            <Reveal key={alt} delay={stagger(i, 3, 180)}>
+              <Shaped image={{ src: photo?.url, alt, objectPosition: photo?.position }} shape="arch" />
+            </Reveal>
+          );
         })}
       </section>
       <section className="section container-page text-center">
