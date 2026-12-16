@@ -11,6 +11,12 @@ const icon = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke
 
 type NavLink = { href: string; label: string };
 
+const accountLinks: NavLink[] = [
+  { href: "/account", label: "My account" },
+  { href: "/account/orders", label: "My orders" },
+  { href: "/account/wishlist", label: "Wishlist" },
+];
+
 function Caret({ open, size = 12 }: { open: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}>
@@ -20,7 +26,7 @@ function Caret({ open, size = 12 }: { open: boolean; size?: number }) {
 }
 
 /** Desktop menu item with a drop-down list. Opens on hover or click; Escape or a click elsewhere closes it. */
-function NavMenu({ label, links }: { label: string; links: NavLink[] }) {
+function NavMenu({ label, links, icon, align = "left" }: { label: string; links: NavLink[]; icon?: React.ReactNode; align?: "left" | "right" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -36,12 +42,18 @@ function NavMenu({ label, links }: { label: string; links: NavLink[] }) {
   }, [open]);
   return (
     <div ref={ref} className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="label flex min-h-[44px] items-center gap-1.5 hover:text-gold-text">
-        {label}
-        <Caret open={open} />
-      </button>
+      {icon ? (
+        <button type="button" aria-expanded={open} aria-label={label} onClick={() => setOpen((o) => !o)} className="flex h-11 w-11 items-center justify-center hover:text-gold-text">
+          {icon}
+        </button>
+      ) : (
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="label flex min-h-[44px] items-center gap-1.5 hover:text-gold-text">
+          {label}
+          <Caret open={open} />
+        </button>
+      )}
       {open && (
-        <div className="absolute left-0 top-full z-50 pt-2">
+        <div className={`absolute top-full z-50 pt-2 ${align === "right" ? "right-0" : "left-0"}`}>
           <ul className="min-w-[13rem] border border-line bg-cream py-2 shadow-[0_12px_30px_rgba(30,26,18,0.08)]">
             {links.map((l) => (
               <li key={l.href}>
@@ -147,17 +159,19 @@ export function Header({ announcement = "", shopLinks = [] }: { announcement?: s
                 <path d="M16 16l4.5 4.5" />
               </svg>
             </Link>
-            <Link href="/account/wishlist" aria-label="Wishlist" className="hidden h-11 w-11 items-center justify-center hover:text-gold-text lg:flex">
-              <svg {...icon} aria-hidden="true">
-                <path d="M12 21s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 10c0 6-8 11-8 11z" />
-              </svg>
-            </Link>
-            <Link href="/account" aria-label="Account" className="hidden h-11 w-11 items-center justify-center hover:text-gold-text lg:flex">
-              <svg {...icon} aria-hidden="true">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-              </svg>
-            </Link>
+            <div className="hidden lg:block">
+              <NavMenu
+                label="Account"
+                links={accountLinks}
+                align="right"
+                icon={
+                  <svg {...icon} aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+                  </svg>
+                }
+              />
+            </div>
             <button
               type="button"
               aria-label={`Bag, ${cart.count} ${cart.count === 1 ? "item" : "items"}`}
@@ -190,10 +204,7 @@ export function Header({ announcement = "", shopLinks = [] }: { announcement?: s
               Collections
             </Link>
             <MenuSection label="Discover" links={discoverLinks} onPick={() => setOpen(false)} />
-            <div className="mt-auto flex gap-6 border-t border-line pt-6">
-              <Link href="/account" onClick={() => setOpen(false)} className="label flex min-h-[44px] items-center hover:text-gold-text">Account</Link>
-              <Link href="/account/wishlist" onClick={() => setOpen(false)} className="label flex min-h-[44px] items-center hover:text-gold-text">Wishlist</Link>
-            </div>
+            <MenuSection label="Account" links={accountLinks} onPick={() => setOpen(false)} />
           </nav>
         </div>
       )}
