@@ -1,17 +1,95 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { navLinks } from "@/lib/config";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { discoverLinks } from "@/lib/config";
 import { Logo } from "./Logo";
 import { useCart } from "./store/Cart";
 
 const icon = { width: 22, height: 22, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.5 } as const;
 
-export function Header({ announcement = "" }: { announcement?: string }) {
+type NavLink = { href: string; label: string };
+
+function Caret({ open, size = 12 }: { open: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+/** Desktop menu item with a drop-down list. Opens on hover or click; Escape or a click elsewhere closes it. */
+function NavMenu({ label, links }: { label: string; links: NavLink[] }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="label flex min-h-[44px] items-center gap-1.5 hover:text-gold-text">
+        {label}
+        <Caret open={open} />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-full z-50 pt-2">
+          <ul className="min-w-[13rem] border border-line bg-cream py-2 shadow-[0_12px_30px_rgba(30,26,18,0.08)]">
+            {links.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} onClick={() => setOpen(false)} className="block px-5 py-2.5 hover:bg-cream-deep hover:text-gold-text">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Mobile menu section that folds open to show its pages. */
+function MenuSection({ label, links, onPick }: { label: string; links: NavLink[]; onPick: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between font-statement text-4xl font-normal hover:text-gold-text">
+        {label}
+        <Caret open={open} size={22} />
+      </button>
+      {open && (
+        <ul className="mt-3 space-y-1 border-l border-gold pl-5">
+          {links.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} onClick={onPick} className="flex min-h-[44px] items-center text-lg hover:text-gold-text">
+                {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function Header({ announcement = "", shopLinks = [] }: { announcement?: string; shopLinks?: NavLink[] }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const cart = useCart();
+  const shopMenu = [{ href: "/shop", label: "Shop all" }, ...shopLinks];
+  const pathname = usePathname();
+
+  // Close the mobile menu after moving to another page.
+  useEffect(() => setOpen(false), [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -40,7 +118,7 @@ export function Header({ announcement = "" }: { announcement?: string }) {
         <div className="container-page relative flex h-full items-center justify-between">
           <button
             type="button"
-            className="-ml-3 flex h-11 w-11 items-center justify-center xl:hidden"
+            className="-ml-3 flex h-11 w-11 items-center justify-center lg:hidden"
             aria-label="Open menu"
             aria-expanded={open}
             onClick={() => setOpen(true)}
@@ -50,12 +128,12 @@ export function Header({ announcement = "" }: { announcement?: string }) {
             </svg>
           </button>
 
-          <nav aria-label="Primary" className="hidden items-center gap-5 xl:flex">
-            {navLinks.map((l) => (
-              <Link key={l.href} href={l.href} className="label hover:text-gold-text">
-                {l.label}
-              </Link>
-            ))}
+          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
+            <NavMenu label="Shop" links={shopMenu} />
+            <Link href="/collections" className="label hover:text-gold-text">
+              Collections
+            </Link>
+            <NavMenu label="Discover" links={discoverLinks} />
           </nav>
 
           <Link href="/" aria-label="Dorée home" className="absolute left-1/2 -translate-x-1/2">
@@ -106,12 +184,16 @@ export function Header({ announcement = "" }: { announcement?: string }) {
             <Logo color="ink" height={26} />
             <span className="w-11" />
           </div>
-          <nav className="container-page flex flex-1 flex-col justify-center gap-6" aria-label="Mobile">
-            {[...navLinks, { href: "/account", label: "Account" }, { href: "/account/wishlist", label: "Wishlist" }].map((l) => (
-              <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="font-statement text-4xl font-normal hover:text-gold-text">
-                {l.label}
-              </Link>
-            ))}
+          <nav className="container-page flex flex-1 flex-col gap-6 overflow-y-auto py-8" aria-label="Mobile">
+            <MenuSection label="Shop" links={shopMenu} onPick={() => setOpen(false)} />
+            <Link href="/collections" onClick={() => setOpen(false)} className="font-statement text-4xl font-normal hover:text-gold-text">
+              Collections
+            </Link>
+            <MenuSection label="Discover" links={discoverLinks} onPick={() => setOpen(false)} />
+            <div className="mt-auto flex gap-6 border-t border-line pt-6">
+              <Link href="/account" onClick={() => setOpen(false)} className="label flex min-h-[44px] items-center hover:text-gold-text">Account</Link>
+              <Link href="/account/wishlist" onClick={() => setOpen(false)} className="label flex min-h-[44px] items-center hover:text-gold-text">Wishlist</Link>
+            </div>
           </nav>
         </div>
       )}

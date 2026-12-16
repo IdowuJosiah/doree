@@ -8,7 +8,28 @@ import { formatPrice } from "@/lib/format";
 import { MAX_QUANTITY_PER_LINE } from "@/lib/pricing";
 import { useCart } from "./Cart";
 
-export function CartDrawer() {
+type ShopLink = { href: string; label: string };
+
+/** One-tap links to each product type, so shoppers can carry on browsing. */
+function KeepShopping({ links, onPick }: { links: ShopLink[]; onPick: () => void }) {
+  if (links.length === 0) return null;
+  return (
+    <nav aria-label="Keep shopping" className="mt-6">
+      <p className="label mb-3 opacity-70">Keep shopping</p>
+      <ul className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link href={l.href} onClick={onPick} className="inline-flex min-h-[40px] items-center border border-line px-4 text-sm hover:border-gold hover:text-gold-text">
+              {l.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function CartDrawer({ shopLinks = [] }: { shopLinks?: ShopLink[] }) {
   const { items, isOpen, close, setQuantity, remove, subtotal, count } = useCart();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -43,6 +64,7 @@ export function CartDrawer() {
           <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
             <p className="font-statement text-2xl font-normal">Your bag is empty.</p>
             <Link href="/shop" onClick={close} className="btn-outline">Shop now</Link>
+            <KeepShopping links={shopLinks} onPick={close} />
           </div>
         ) : (
           <>
@@ -74,6 +96,7 @@ export function CartDrawer() {
               <div className="flex justify-between"><span>Subtotal</span><span>{formatPrice(subtotal)}</span></div>
               <p className="mt-1 text-sm opacity-70">Shipping calculated at checkout</p>
               <Link href="/checkout" onClick={close} className="btn-primary mt-5 w-full">Checkout</Link>
+              <KeepShopping links={shopLinks} onPick={close} />
             </div>
           </>
         )}

@@ -8,9 +8,8 @@ export const siteConfig = {
   locale: "en-US",
 };
 
-export const navLinks = [
-  { href: "/shop", label: "Shop" },
-  { href: "/collections", label: "Collections" },
+// Grouped under "Discover" in the menu, so the menu stays short.
+export const discoverLinks = [
   { href: "/lookbook", label: "Lookbook" },
   { href: "/guides", label: "Care and guides" },
   { href: "/about", label: "About" },

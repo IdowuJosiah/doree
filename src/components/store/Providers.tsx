@@ -5,13 +5,13 @@ import { CartDrawer } from "./CartDrawer";
 import { ToastProvider } from "./Toast";
 import { WishlistProvider } from "./Wishlist";
 
-export function StoreProviders({ children }: { children: React.ReactNode }) {
+export function StoreProviders({ children, shopLinks }: { children: React.ReactNode; shopLinks: { href: string; label: string }[] }) {
   return (
     <ToastProvider>
       <WishlistProvider>
         <CartProvider>
           {children}
-          <CartDrawer />
+          <CartDrawer shopLinks={shopLinks} />
         </CartProvider>
       </WishlistProvider>
     </ToastProvider>
